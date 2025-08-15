@@ -1,0 +1,31 @@
+{
+  "name": "adtechnology-nodeserver-template",
+  "version": "1.0.0",
+  "main": "index.js",
+  "scripts": {
+    "addService": "node postinstall.js"
+  },
+  "author": "AdTechnology",
+  "license": "ISC",
+  "description": "",
+  "appConfig": {
+    "name": "nodeserver-template",
+    "webDir": "demo",
+    "port": 5555,
+    "betaport": 5556,
+    "accessLevel": 1,
+    "cwd": "./",
+    "dataDir": "../data/",
+    "secretMap": {}
+  },
+  "dependencies": {
+    "@aws-sdk/client-secrets-manager": "^3.669.0",
+    "cookie-parser": "^1.4.7",
+    "csurf": "https://github.com/renebaudisch/csurf",
+    "express": "^5.1.0",
+    "express-rate-limit": "^8.0.1",
+    "helmet": "^8.1.0",
+    "nano": "^10.1.4",
+    "sanitize-html": "^2.17.0"
+  }
+}

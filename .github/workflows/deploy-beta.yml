@@ -1,0 +1,53 @@
+name: Deploy "BETA" via AWS SSM
+
+on:
+  push:
+    branches: [ beta ]
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy via SSM
+    runs-on: ubuntu-latest
+    env:
+      ENVIRONMENT: production
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          ref: beta
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-region: eu-central-1
+          role-to-assume: arn:aws:iam::003077251232:role/GithubDeploy
+          role-session-name: GitHubActionSession
+
+      - name: Zip files
+        run: |
+          zip -r ${{ github.event.repository.name }}_${{ github.ref_name }}.zip ./
+
+      - name: Upload artifact to S3 (temporär)
+        run: |
+          aws s3 cp ${{ github.event.repository.name }}_${{ github.ref_name }}.zip s3://github-deploy-003077251232/${{ github.event.repository.name }}_${{ github.ref_name }}.zip
+
+      - name: Trigger deploy command via SSM to adtechs
+        run: |
+          aws ssm send-command \
+            --instance-ids i-0b492105afc5cf848 \
+            --document-name "arn:aws:ssm:eu-central-1::document/AWS-RunShellScript"  \
+            --comment "GitHub Actions Deploy" \
+            --parameters '{
+              "commands": [
+                "aws s3 cp s3://github-deploy-003077251232/${{ github.event.repository.name }}_${{ github.ref_name }}.zip /tmp/${{ github.event.repository.name }}_${{ github.ref_name }}.zip",
+                "unzip -o /tmp/${{ github.event.repository.name }}_${{ github.ref_name }}.zip -d /var/www/projects/_betaCopies/${{ github.event.repository.name }}",
+                "cd /var/www/projects/_betaCopies/${{ github.event.repository.name }} && npm i && npm run addService"
+              ]
+            }' \
+            --timeout-seconds 600 \
+            --region eu-central-1
